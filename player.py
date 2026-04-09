@@ -1,14 +1,16 @@
 import pygame
 from circleshape import CircleShape
-from constants import LINE_WIDTH, SHOT_RADIUS, PLAYER_SPEED, PLAYER_SHOOT_SPEED, PLAYER_TURN_SPEED, PLAYER_RADIUS
+from constants import *
 from shot import Shot
 
 class Player(CircleShape):
 
     rotation = 0
+    PLAYER_SHOOT_COOLDOWN_SECONDS = 0.3
 
     def __init__(self, x, y):
         super().__init__(x, y, PLAYER_RADIUS)
+        self.shot_cooldown_timer = 0
 
 
     # in the Player class
@@ -31,6 +33,11 @@ class Player(CircleShape):
     def update(self, dt):
         keys = pygame.key.get_pressed()
 
+        if self.shot_cooldown_timer > 0:
+            self.shot_cooldown_timer -= dt
+            if self.shot_cooldown_timer < 0:
+                self.shot_cooldown_timer = 0
+
         if keys[pygame.K_a]:
             self.rotate(-dt)
 
@@ -46,6 +53,7 @@ class Player(CircleShape):
         if keys[pygame.K_SPACE]:
             self.shoot()
 
+
     def move(self, dt):
         unit_vector = pygame.Vector2(0, 1)
         rotated_vector = unit_vector.rotate(self.rotation)
@@ -53,9 +61,11 @@ class Player(CircleShape):
         self.position += rotated_with_speed_vector
 
     def shoot(self):
-        new_shot = Shot(self.position.x, self.position.y, SHOT_RADIUS)
-        velocity = pygame.Vector2(0, 1)
-        velocity = velocity.rotate(self.rotation)
-        new_shot.velocity = velocity * PLAYER_SHOOT_SPEED
+        if self.shot_cooldown_timer <= 0:
+            new_shot = Shot(self.position.x, self.position.y, SHOT_RADIUS)
+            velocity = pygame.Vector2(0, 1)
+            velocity = velocity.rotate(self.rotation)
+            new_shot.velocity = velocity * PLAYER_SHOOT_SPEED
+            self.shot_cooldown_timer = self.PLAYER_SHOOT_COOLDOWN_SECONDS
 
 
